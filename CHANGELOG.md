@@ -16,6 +16,11 @@ happened.
   the runners warning about a Node version they were force-upgrading anyway.
   Still pinned by commit rather than by tag, because a tag can be moved and a
   commit cannot.
+- Releases are signed with a new Developer ID certificate (G2 intermediate,
+  valid until 17.01.2028), replacing one that died with Apple's original
+  intermediate on 01.02.2027. Already shipped builds are unaffected.
+  [PROVISIONING.md](docs/PROVISIONING.md#renewing-the-certificate-every-year)
+  now has the yearly renewal written out, since that is what it is now.
 
 No further development is planned, so this section may stay quiet for a while:
 see [Project status](README.md#project-status).

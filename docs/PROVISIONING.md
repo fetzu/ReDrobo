@@ -436,9 +436,11 @@ builds, signs, notarizes, staples and publishes a pre-release with the zip
 attached. It runs on `macos-26`, whose default Xcode is 26.6 with DriverKit
 25.5, the same toolchain this was developed against.
 
-It needs seven secrets, made once, in a repository **environment** called
-`release`: Settings ▸ Environments ▸ New environment, then add them there rather
-than as plain repository secrets, so the job can be put behind a review.
+It needs seven secrets in a repository **environment** called `release`:
+Settings ▸ Environments ▸ New environment, then add them there rather than as
+plain repository secrets, so the job can be put behind a review. The three
+notary ones are made once. The other four come round again every year with the
+certificate, see [Renewing the certificate](#renewing-the-certificate-every-year).
 
 **The certificate.** Keychain Access, and specifically the **My Certificates**
 tab rather than All Items or Certificates: only that category pairs a
@@ -494,3 +496,101 @@ lasts a year, tied to your Apple Development certificate, and stops working the
 day it expires. A notarized Developer ID build, by contrast, keeps running for
 as long as its certificate was valid on the day it was signed, which is why it
 is worth doing before a membership lapses rather than after.
+
+### Renewing the certificate, every year
+
+The Developer ID certificate is the one piece of all this that runs out on a
+schedule. Certificates from Apple's current intermediate (Developer ID
+Certification Authority, G2) are issued for 395 days, whatever older guides say
+about five years, and every certificate from the original intermediate dies
+with it on 01.02.2027. This repo's current one runs until 17.01.2028 (renewed
+18.12.2026, which is when these notes were written).
+
+Apple mails a reminder 30 days out, and it is worth reading twice: the mails
+about **Distribution** and **Mac Installer Distribution** are the App Store
+certificates, which nothing here uses. The one that matters says **Developer ID
+Application**, and the keychain has the final word either way:
+
+```bash
+security find-certificate -a -c "Developer ID Application" -p | \
+  awk '/BEGIN/{c=""} {c=c $0 "\n"} /END/{cmd="openssl x509 -noout -issuer -enddate"; printf "%s", c | cmd; close(cmd)}'
+```
+
+What does *not* need doing: anything about builds already out. They carry a
+secure timestamp, a stapled ticket and Developer ID profiles valid for 18 years,
+so they keep launching after the certificate is gone. Nor the App IDs, the
+capabilities or the notary key. And whatever happens, do not **revoke** the old
+certificate: expiry is harmless, revocation is the one thing that can take
+shipped builds down with it. Let it run out.
+
+The rest is under an hour, most of it the portal being the portal.
+
+1. **A signing request.** Keychain Access ▸ Certificate Assistant ▸ Request a
+   Certificate From a Certificate Authority. Any e-mail, CA e-mail empty, Saved
+   to disk, key pair options left alone (RSA 2048 is what Apple wants). Put the
+   year in the Common Name, `ReDrobo Developer ID 2029` say: it becomes the name
+   of the private key in the keychain, which is how the keys stay apart later.
+2. **The certificate.** Certificates ▸ + ▸ Developer ID Application, then
+   **G2 Sub-CA** when it asks for the intermediary, never Previous Sub-CA. Upload
+   the request, download the `.cer`, double-click it, and run the command above
+   again: the new one says `OU=G2` and expires about 13 months out.
+   `security find-identity -v -p codesigning` should list it, which also proves
+   the private key found its certificate.
+3. **Two new profiles, not edited ones.** Profiles ▸ + ▸ Developer ID, once per
+   App ID (the DriverKit variant for the driver, as before), with the new
+   certificate. Several rows will say your name: pick the one by its expiry
+   date. Creating rather than editing leaves the profiles inside shipped builds
+   alone, so there is nothing to wonder about. Move the old pair aside, drop the
+   new ones in under the usual two names, and check both are bound to the new
+   certificate:
+
+   ```bash
+   for p in ReDrobo/*-DeveloperID.provisionprofile; do
+     security cms -D -i "$p" | plutil -extract DeveloperCertificates.0 raw -o - - \
+       | base64 -d | openssl x509 -inform der -noout -fingerprint -sha1 -enddate
+   done
+   ```
+
+   The fingerprint is the new identity's hash from `find-identity`, colons
+   aside. Then decode the entitlements as in step 6 and compare with last
+   year's: they should be identical, and a missing `family.scsicontroller` is
+   much cheaper to find here than at launch.
+4. **The old identity out of the keychain.** The Makefile signs with the first
+   `Developer ID Application` it finds, and that is usually the old one. Either
+   delete it (certificate and private key, this Mac only, nothing in the
+   portal):
+
+   ```bash
+   security delete-identity -Z <old SHA-1> login.keychain-db
+   ```
+
+   or pass `SIGN_ID=<new SHA-1>` to `make` until the old one expires and drops
+   out of `find-identity -v` on its own.
+5. **A local build.** `make doctor`, then `make RELEASE=1`, then
+   `codesign --verify --deep --strict ReDrobo.app`. A binary signed with a
+   certificate its profile does not list verifies perfectly well and is
+   SIGKILLed at launch, which is why step 3's check is the one that counts.
+6. **Four secrets.** Export the new identity as a `.p12` as described under
+   [Releasing from CI](#releasing-from-ci) (Keychain Access names the file
+   `Certificates.p12` unless told otherwise), then feed the files straight to
+   `gh` from the repo root:
+
+   ```bash
+   f=Certificates.p12; [ -s "$f" ] && base64 -i "$f" | gh secret set DEVELOPER_ID_CERT_P12 --env release
+   gh secret set DEVELOPER_ID_CERT_PASSWORD --env release
+   for s in APP:ReDrobo DEXT:DroboDext; do
+     f=ReDrobo/${s#*:}-DeveloperID.provisionprofile
+     [ -s "$f" ] && base64 -i "$f" | gh secret set "PROFILE_${s%%:*}_DEVELOPER_ID" --env release
+   done
+   ```
+
+   The `[ -s ]` guards are not decoration: `base64` failing on a missing file
+   pipes nothing into `gh`, which then stores an empty secret and reports
+   success (ask me how I know). The password prompt stays in your terminal. The
+   notary secrets do not change.
+7. **The dry run.** `gh workflow run release.yml --ref main`, or the Actions
+   tab. Without a tag the job imports the `.p12`, insists on exactly one
+   Developer ID identity, checks both profiles provision all devices, then
+   signs, notarizes and staples and publishes nothing. Green there means the
+   next tag works. About two minutes.
+8. **Delete the `.p12`.** The keychain and GitHub both have it now.

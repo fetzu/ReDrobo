@@ -11,7 +11,9 @@
 # anything. Running it by hand from the Actions tab builds and notarizes without
 # publishing, which is how to test a change to this file.
 #
-# Seven secrets, made once. docs/PROVISIONING.md says where each comes from:
+# Seven secrets. The three NOTARY ones are made once, the other four again every
+# year when the Developer ID certificate is renewed. docs/PROVISIONING.md says
+# where each comes from, and how the renewal goes:
 #
 #   DEVELOPER_ID_CERT_P12       base64 of the exported .p12
 #   DEVELOPER_ID_CERT_PASSWORD  whatever you set while exporting it
