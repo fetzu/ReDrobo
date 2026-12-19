@@ -293,13 +293,14 @@ arrangement again from that day: `userclient-access` on the app naming the
 driver, and `allow-any-userclient-access` gone from the driver.
 [PROVISIONING.md](PROVISIONING.md#once-they-are-granted) picks it up from there.
 
-That arrangement then had to be proven, because it had never once executed: every
-read this project had ever done went through `allow-any`, so the tight path was
-correct on paper and untried in practice. It works. A Developer ID, notarized,
-stapled build opens the user client, matches the 5D and reads it, which is what
-turned [v1.2.0](https://github.com/fetzu/ReDrobo/releases/tag/v1.2.0) from a
-pre-release into the release. The whole chain, from the entitlement request to a
-stranger's Mac, is closed.
+That arrangement had never once executed before (every read until then went
+through `allow-any`), and this page used to say that
+[v1.2.0](https://github.com/fetzu/ReDrobo/releases/tag/v1.2.0) proved it. It did
+not: that release was signed with a certificate its profiles do not list, so
+macOS killed it at launch, notarized and all. A build that works on the Mac it
+was made on proves nothing about the zip people download. 1.2.1 is signed with a
+matching pair and starts; a release build reading an enclosure over the tight
+path is still to be confirmed.
 
 Do not go looking for the form Apple's own documentation points at.
 `developer.apple.com/contact/request/system-extension/` is linked from the

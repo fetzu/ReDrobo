@@ -4,11 +4,36 @@ All notable changes to ReDrobo are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versioning is
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Written after the fact, from the git history and the release notes, so the
-three versions below are a reconstruction rather than a log kept as the work
+Up to 1.2.0 it was written after the fact, from the git history and the release
+notes, so those three versions are a reconstruction rather than a log kept as the work
 happened.
 
 ## [Unreleased]
+
+No further development is planned, so this section may stay quiet for a while:
+see [Project status](README.md#project-status).
+
+## [1.2.1] - 2026-12-19
+
+1.2.0 does not start, on anybody's Mac. This one is the same app and the same
+driver, signed properly. If macOS told you it could
+not open ReDrobo, that was not you and not your Mac: download this one instead.
+
+### Fixed
+
+- The app is no longer killed at launch
+  ([#1](https://github.com/fetzu/ReDrobo/issues/1)). The release was signed with
+  one Developer ID certificate while its provisioning profiles listed another
+  one (same team, same name, different key), so macOS ignored the profiles and
+  refused the entitlements they were there to authorise.
+
+### Added
+
+- [tools/check-signing.sh](tools/check-signing.sh) compares the certificate a
+  bundle is signed with against the ones its embedded profile lists. Every
+  build with profiles runs it, and so does CI on the zip it is about to publish,
+  because codesign, the notary service, stapler and Gatekeeper all accept a
+  mismatched pair without a word.
 
 ### Changed
 
@@ -18,14 +43,13 @@ happened.
   commit cannot.
 - Releases are signed with a new Developer ID certificate (G2 intermediate,
   valid until 17.01.2028), replacing one that died with Apple's original
-  intermediate on 01.02.2027. Already shipped builds are unaffected.
+  intermediate on 01.02.2027.
   [PROVISIONING.md](docs/PROVISIONING.md#renewing-the-certificate-every-year)
   now has the yearly renewal written out, since that is what it is now.
 
-No further development is planned, so this section may stay quiet for a while:
-see [Project status](README.md#project-status).
-
 ## [1.2.0] - 2026-09-10
+
+**Does not launch, use 1.2.1.** What follows is what it was meant to be.
 
 The first build anybody can install. Developer ID signed, notarized and
 stapled, so it loads on a Mac in the state Apple shipped it: SIP on, no
@@ -151,7 +175,8 @@ side of it with a userspace driver speaking the same vendor mode pages.
 Tested against a Drobo 5D on firmware 4.2.3, which is still the only enclosure
 any of this has ever met.
 
-[Unreleased]: https://github.com/fetzu/ReDrobo/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/fetzu/ReDrobo/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/fetzu/ReDrobo/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/fetzu/ReDrobo/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/fetzu/ReDrobo/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/fetzu/ReDrobo/releases/tag/v1.0.0

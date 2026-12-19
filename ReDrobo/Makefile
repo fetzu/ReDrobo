@@ -125,6 +125,12 @@ $(BUNDLE): $(addprefix build/$(APP)-,$(ARCHS)) Info.plist ReDrobo.entitlements d
 		--sign "$(SIGN_ID)" \
 		--entitlements ReDrobo.entitlements \
 		$(BUNDLE)
+	@# A certificate the profiles do not list signs, verifies and notarizes
+	@# without a word, then dies at launch. No profiles is the AMFI-off route,
+	@# which has nothing to compare. A release never gets that excuse.
+	@if [ -n "$(RELEASE)" ] || [ -f "$(PROFILE_APP)" ] || [ -f "$(PROFILE_DEXT)" ]; then \
+		../tools/check-signing.sh $(BUNDLE) || { rm -rf $(BUNDLE); exit 1; }; \
+	fi
 	@echo
 	@echo "built $(BUNDLE)  ($$(lipo -archs $(BUNDLE)/Contents/MacOS/$(APP)))"
 

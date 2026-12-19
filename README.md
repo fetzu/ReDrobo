@@ -160,7 +160,7 @@ including how to put the Mac back afterwards.
 
 ## Documentation
 
-- [CHANGELOG.md](CHANGELOG.md): what changed in each of the three releases.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each of the four releases.
 - [docs/PROTOCOL.md](docs/PROTOCOL.md): the management protocol, field by
   field, with a confidence rating on every claim.
 - [docs/DRIVERKIT.md](docs/DRIVERKIT.md): getting a SCSI peripheral dext to

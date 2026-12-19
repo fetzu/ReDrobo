@@ -312,6 +312,7 @@ only proof that counts.
 | Symptom | Cause |
 |---|---|
 | App dies instantly, `Taskgated Invalid Signature`, empty `codeSigningID` | Signed with an entitlement the profile does not grant. Compare the two as in step 7. Regenerate the profile if you enabled a capability after making it. |
+| App dies instantly, log says `No matching profile found` (-413) | Signed with a certificate the profile does not list. `tools/check-signing.sh ReDrobo.app` shows both. Regenerate the profiles with the right certificate, or sign with the right one. |
 | App dies instantly and the profile looks right | This Mac is not in `ProvisionedDevices`. Register it, regenerate both profiles, rebuild. |
 | `OSSystemExtensionErrorExtensionNotFound` | The bundle directory name, `CFBundleIdentifier` and `CFBundleExecutable` are not all the same string. |
 | Activation fails with a Fault from `activateDecision` | Same version reinstalled. `make bump`, and `systemextensionsctl reset` to clear the jam, which needs SIP off. |
@@ -569,7 +570,8 @@ The rest is under an hour, most of it the portal being the portal.
 5. **A local build.** `make doctor`, then `make RELEASE=1`, then
    `codesign --verify --deep --strict ReDrobo.app`. A binary signed with a
    certificate its profile does not list verifies perfectly well and is
-   SIGKILLed at launch, which is why step 3's check is the one that counts.
+   SIGKILLed at launch (v1.2.0 shipped exactly like that), so the build now
+   compares the two and refuses to carry on if they differ. Launch it anyway.
 6. **Four secrets.** Export the new identity as a `.p12` as described under
    [Releasing from CI](#releasing-from-ci) (Keychain Access names the file
    `Certificates.p12` unless told otherwise), then feed the files straight to

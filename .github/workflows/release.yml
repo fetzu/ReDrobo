@@ -163,6 +163,12 @@ jobs:
           codesign -dvvv ReDrobo.app 2>&1 | grep -E '^Authority|Timestamp|flags='
           codesign --test-requirement="=notarized" --verify -v ReDrobo.app
           xcrun stapler validate ReDrobo.app
+          # The build checks this too. Here it runs on the app out of the zip,
+          # because that is what people download, and v1.2.0 passed every other
+          # line in this step and still could not be launched.
+          mkdir "$RUNNER_TEMP/shipped"
+          ditto -x -k ReDrobo-app.zip "$RUNNER_TEMP/shipped"
+          ../tools/check-signing.sh "$RUNNER_TEMP/shipped/ReDrobo.app"
           echo "--- app entitlements";  codesign -d --entitlements - --xml ReDrobo.app | plutil -p -
           echo "--- dext entitlements"; codesign -d --entitlements - --xml "$dext" | plutil -p -
           echo "--- deployment targets"
